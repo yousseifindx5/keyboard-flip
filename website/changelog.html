@@ -27,8 +27,37 @@
   <h1>Changelog</h1>
   <p class="sub">What’s new in each version, newest first.</p>
 
+  <article class="rel" id="v1-2-0">
+    <header><h2>1.2.0</h2><span class="tag">Latest</span><span class="date">December 2026</span></header>
+    <h3>New</h3>
+    <ul>
+      <li><b>Auto-fix while typing:</b> optional, off by default. A word that only makes sense in your other keyboard language is retyped in that language when you press Space, and the keyboard switches for you. Real words, names, abbreviations and Franco-Arabic are left alone, and code editors, terminals and password fields are skipped. The undo shortcut puts a wrong fix back and remembers it.</li>
+      <li><b>The keyboard follows you:</b> after a conversion, the keyboard switches to the language you converted into.</li>
+      <li><b>Both ways for any pair:</b> one shortcut now works in both directions even between languages that share an alphabet, like English and German, by looking at real words.</li>
+      <li><b>Convert the clipboard</b> and turn auto-fix on or off from the tray menu.</li>
+      <li><b>The notification appears next to your text cursor</b> in programs that report it.</li>
+      <li><b>Back up your settings</b> to a file and load them on another PC.</li>
+      <li><b>Portable version:</b> a zip you can run without installing.</li>
+      <li><b>Command line:</b> <code>python -m keyboardflip convert</code>, which works on any OS.</li>
+      <li>A “Report a problem” button, and the installer now speaks German, French, Spanish and Russian too.</li>
+    </ul>
+    <h3>Fixed</h3>
+    <ul>
+      <li>Pictures, files and formatting you had copied are now put back after a conversion, not only text. An empty clipboard stays empty.</li>
+      <li>Reading a keyboard layout could remove it from your Windows language list.</li>
+      <li>A conversion that got stuck can no longer paste over a newer one.</li>
+      <li>If your settings can’t be saved, you are told instead of losing them silently.</li>
+      <li>Arabic interface: sentences with an English word or a number in them are shown in the right order, and long descriptions are no longer cut off beside the buttons.</li>
+    </ul>
+    <h3>Privacy</h3>
+    <ul>
+      <li>The history is now kept in memory only and never written to disk.</li>
+      <li>The text Keyboard Flip puts on the clipboard for a moment stays out of the Windows clipboard history.</li>
+    </ul>
+  </article>
+
   <article class="rel" id="v1-1-0">
-    <header><h2>1.1.0</h2><span class="tag">Latest</span><span class="date">5 November 2026</span></header>
+    <header><h2>1.1.0</h2><span class="date">5 November 2026</span></header>
     <h3>New</h3>
     <ul>
       <li><b>8 new languages:</b> Turkish, Ukrainian, Persian, Hindi, Urdu, Italian, Portuguese and Greek. They are off by default; turn them on in the Keyboards tab.</li>

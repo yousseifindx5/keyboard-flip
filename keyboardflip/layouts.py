@@ -126,6 +126,9 @@ LAYOUT_INFO = {
     "el": ("Greek", "00000408", "el"),
 }
 
+# Windows layout id (KLID) -> our layout id, to recognise the keyboards installed in Windows.
+KLID_LAYOUTS = {info[1].upper(): layout_id for layout_id, info in LAYOUT_INFO.items()}
+
 LANGUAGES = {
     "en": {"script": "latin", "layouts": ["en-US", "en-GB"]},
     "ar": {"script": "arabic", "layouts": ["ar-101", "ar-102", "ar-102az"]},

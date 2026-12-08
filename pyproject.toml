@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "keyboard-flip"
+dynamic = ["version"]
+description = "Fix text typed with the wrong keyboard language in one keystroke: a Windows tray app, plus a converter you can use anywhere."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "yousseifindx5" }]
+keywords = ["keyboard", "keyboard-layout", "arabic", "russian", "converter", "typing", "windows", "tray"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Win32 (MS Windows)",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Natural Language :: Arabic",
+    "Natural Language :: English",
+    "Natural Language :: French",
+    "Natural Language :: German",
+    "Natural Language :: Russian",
+    "Natural Language :: Spanish",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Text Processing",
+    "Topic :: Utilities",
+]
+# The converter and the command line need nothing else; the desktop app needs the "app" extra.
+dependencies = []
+
+[project.optional-dependencies]
+app = ["customtkinter>=5.2.2", "pystray>=0.19.5", "pillow>=10.0.0"]
+dev = ["ruff>=0.6"]
+
+[project.scripts]
+kbflip = "keyboardflip.cli:main"
+
+[project.gui-scripts]
+keyboard-flip = "keyboardflip.app:main"
+
+[project.urls]
+Homepage = "https://github.com/yousseifindx5/keyboard-flip"
+Issues = "https://github.com/yousseifindx5/keyboard-flip/issues"
+Changelog = "https://github.com/yousseifindx5/keyboard-flip/blob/main/CHANGELOG.md"
+
+[tool.setuptools.dynamic]
+version = { attr = "keyboardflip.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["keyboardflip*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["docs/demo_src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# Translations are data: a sentence stays on one line, however long.
+"keyboardflip/locales/*.py" = ["E501"]

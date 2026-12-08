@@ -113,10 +113,50 @@ class Config(unittest.TestCase):
         self.assertFalse(st["preview"])
         self.assertEqual(st["double_tap_key"], "off")
 
-    def test_version_is_the_same_everywhere(self):
-        with open(os.path.join(ROOT, "installer.iss"), encoding="utf-8") as f:
-            installer = re.search(r'#define AppVersion "([^"]+)"', f.read()).group(1)
-        self.assertEqual(installer, config.VERSION)
+    def test_the_version_is_written_in_one_place(self):
+        def read(name):
+            with open(os.path.join(ROOT, name), encoding="utf-8-sig") as f:
+                return f.read()
+        installer = read("installer.iss")
+        self.assertIn("#ifndef AppVersion", installer)                  # it gets the version from the build...
+        self.assertNotRegex(installer, r'#define AppVersion "')        # ...and has no number of its own
+        for name in ("build.bat", os.path.join(".github", "workflows", "release.yml")):
+            self.assertIn("/DAppVersion=", read(name), name)
+        self.assertEqual(config.VERSION, __import__("keyboardflip").__version__)
+        latest = re.search(r"^## (\S+)", read("CHANGELOG.md"), re.M).group(1)
+        self.assertEqual(latest, config.VERSION, "CHANGELOG.md has no entry for this version")
+
+    def test_settings_backup_round_trip(self):
+        import json
+        import tempfile
+        cfg = config.clean_config({})
+        cfg["snippets"] = [{"title": "Email", "text": "me@example.com"}]
+        cfg["settings"].update(theme="Dark", autostart=True, onboarded=True)
+        path = os.path.join(tempfile.mkdtemp(), "backup.json")
+        self.assertTrue(config.save_config(cfg, path))
+        here = config.clean_config({})  # this PC: not started with Windows, tour not seen
+        loaded = config.import_config(path, here)
+        self.assertEqual(loaded["snippets"], cfg["snippets"])
+        self.assertEqual(loaded["settings"]["theme"], "Dark")
+        self.assertFalse(loaded["settings"]["autostart"])
+        self.assertFalse(loaded["settings"]["onboarded"])
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(["not", "settings"], f)
+        with self.assertRaises(ValueError):
+            config.import_config(path, here)
+
+    def test_auto_fix_exceptions_are_cleaned(self):
+        cfg = config.clean_config({"settings": {"auto_fix_ignore": [" HGFDJ ", "hgfdj", 3, "", "x" * 100]}})
+        self.assertEqual(cfg["settings"]["auto_fix_ignore"], ["hgfdj", "x" * config.IGNORED_WORD_MAX])
+        self.assertFalse(config.DEFAULT_CONFIG["settings"]["auto_fix"])  # off unless you switch it on
+
+    def test_saving_reports_failure_instead_of_crashing(self):
+        import tempfile
+        from unittest import mock
+        folder = tempfile.mkdtemp()
+        with mock.patch("keyboardflip.log.log_error") as logged:
+            self.assertFalse(config.save_config({"x": {1, 2}}, os.path.join(folder, "c.json")))  # a set: not JSON
+        logged.assert_called_once()
 
 
 class Keys(unittest.TestCase):
@@ -137,10 +177,6 @@ class Updates(unittest.TestCase):
         self.assertFalse(updates.is_newer("garbage", "1.1.0"))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class DoubleTapAndCase(unittest.TestCase):
     def test_double_tap_fires_on_two_quick_taps_only(self):
         import time
@@ -158,7 +194,7 @@ class DoubleTapAndCase(unittest.TestCase):
         listener = winapi.DoubleTapListener(lambda: hits.append(1))
 
         def tap(vk=0x10, hold=0.05, extra=None):
-            down.add(vk); down.add(0xA0)
+            down.update((vk, 0xA0))
             if extra:
                 down.add(extra)
             time.sleep(hold)
@@ -167,13 +203,19 @@ class DoubleTapAndCase(unittest.TestCase):
         with mock.patch.object(winapi, "IS_WIN", True), mock.patch.object(winapi, "user32", FakeUser32, create=True):
             listener.start("shift")
             time.sleep(0.1)
-            tap(); time.sleep(0.12); tap()
+            tap()
+            time.sleep(0.12)
+            tap()
             time.sleep(0.2)
             self.assertEqual(len(hits), 1)
-            tap(); time.sleep(1.0); tap()          # too slow: no conversion
+            tap()
+            time.sleep(1.0)  # too slow: no conversion
+            tap()
             time.sleep(0.2)
             self.assertEqual(len(hits), 1)
-            tap(extra=0x41); time.sleep(0.1); tap()  # Shift+A is typing, not a tap
+            tap(extra=0x41)  # Shift+A is typing, not a tap
+            time.sleep(0.1)
+            tap()
             time.sleep(0.2)
             self.assertEqual(len(hits), 1)
             listener.stop()
@@ -213,8 +255,38 @@ class TapTrackerTests(unittest.TestCase):
                                         (0xA0, True, .2), (0xA0, True, .22), (0xA0, False, .26)]), 1)
 
     def test_too_slow_or_typing_does_not_count(self):
-        self.assertEqual(self.run_keys([(0xA0, True, 0), (0xA0, False, .06), (0xA0, True, 1.5), (0xA0, False, 1.56)]), 0)
+        self.assertEqual(self.run_keys([(0xA0, True, 0), (0xA0, False, .06),
+                                        (0xA0, True, 1.5), (0xA0, False, 1.56)]), 0)
         self.assertEqual(self.run_keys([(0xA0, True, 0), (0x41, True, .02), (0xA0, False, .06),
                                         (0xA0, True, .2), (0xA0, False, .26)]), 0)
         self.assertEqual(self.run_keys([(0xA0, True, 0), (0xA0, False, .06), (0x41, True, .1), (0x41, False, .12),
                                         (0xA0, True, .2), (0xA0, False, .26)]), 0)
+
+
+class BuildHelpers(unittest.TestCase):
+    def test_version_tools(self):
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import build_helpers
+        self.assertEqual(build_helpers.version(), config.VERSION)
+        self.assertEqual(build_helpers.version_tuple("1.2.0"), (1, 2, 0, 0))
+        build_helpers.main(["check-tag", "v" + config.VERSION])
+        with self.assertRaises(SystemExit):
+            build_helpers.main(["check-tag", "v0.0.1"])
+
+    def test_portable_zip_has_the_marker(self):
+        import tempfile
+        import zipfile
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import build_helpers
+        dist = tempfile.mkdtemp()
+        with open(os.path.join(dist, "KeyboardFlip.exe"), "wb") as f:
+            f.write(b"MZ")
+        out = os.path.join(tempfile.mkdtemp(), "p.zip")
+        build_helpers.make_portable(dist, out)
+        with zipfile.ZipFile(out) as z:
+            names = set(z.namelist())
+        self.assertEqual(names, {"KeyboardFlip/KeyboardFlip.exe", "KeyboardFlip/" + config.PORTABLE_MARKER})
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,5 +1,8 @@
 """Builds assets/icon.ico from assets/icon.png only when the ICO is missing.
-To change the logo: replace assets/icon.png with a square PNG (512x512 is ideal), delete assets/icon.ico and run build.bat."""
+
+To change the logo: replace assets/icon.png with a square PNG (512x512 is ideal),
+delete assets/icon.ico and run build.bat.
+"""
 import os
 from PIL import Image
 

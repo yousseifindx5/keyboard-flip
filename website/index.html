@@ -19,7 +19,7 @@
 
 <nav><div class="wrap">
   <a class="brand" href="#top"><img src="logo.png" alt="Keyboard Flip logo">Keyboard Flip</a>
-  <div class="links"><a href="#demo">Try it</a><a href="#features">Features</a><a href="#shortcuts">Shortcuts</a><a href="#download">Download</a><a href="#faq">FAQ</a><a href="changelog.html">Changelog</a></div>
+  <div class="links"><a href="#demo">Try it</a><a href="#autofix">Auto-fix</a><a href="#features">Features</a><a href="#shortcuts">Shortcuts</a><a href="#download">Download</a><a href="#faq">FAQ</a><a href="changelog.html">Changelog</a></div>
   <a class="btn small ghost lang" href="ar/index.html" hreflang="ar" lang="ar" dir="rtl">العربية</a>
   <button class="btn small" id="theme" type="button" aria-label="Switch between light and dark mode" data-to-dark="🌙 Dark" data-to-light="☀️ Light" data-title-dark="Switch to dark mode" data-title-light="Switch to light mode"></button>
   <a class="btn small nav-star" href="https://github.com/yousseifindx5/keyboard-flip" target="_blank" rel="noopener">★ Star <span id="starsNav"></span></a>
@@ -34,7 +34,7 @@
     <a class="btn primary" href="#download">⬇ Download for Windows</a>
     <a class="btn" href="https://github.com/yousseifindx5/keyboard-flip" target="_blank" rel="noopener">★ Star on GitHub <span id="stars"></span></a>
   </div>
-  <p class="meta">14 languages · Works in any app · Runs offline · No account</p>
+  <p class="meta">14 languages · Works in any app · Can fix as you type · Runs offline · No account</p>
 
   <div class="anim" id="anim" role="img" aria-label="Animated demonstration (not a screen recording): the text hello world is typed on the wrong keyboard, selected, and Ctrl+Alt+L turns it into Arabic. Ctrl+Alt+Z then undoes it."
        data-c0="1 · Typed with the wrong keyboard language" data-c1="2 · Select the text" data-c2="3 · Press the shortcut. It is fixed in place" data-c3="Not right? Press undo">
@@ -68,7 +68,18 @@
   <div class="grid g3 steps">
     <div class="card"><h3>Select the text</h3><p>Highlight what you typed in the wrong language. Nothing selected? It converts the last word.</p></div>
     <div class="card"><h3>Press your shortcut</h3><p>Every conversion has its own shortcut. For example <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>L</kbd> for English → Arabic, you can change it later.</p></div>
-    <div class="card"><h3>It’s fixed in place</h3><p>The text is replaced right where it was, and your clipboard is put back as it was. Not right? Press the undo shortcut.</p></div>
+    <div class="card"><h3>It’s fixed in place</h3><p>The text is replaced right where it was, the keyboard switches to that language, and your clipboard is put back as it was. Not right? Press the undo shortcut.</p></div>
+  </div>
+</div></section>
+
+<section id="autofix"><div class="wrap">
+  <span class="eyebrow">New in 1.2</span>
+  <h2>Or let it fix itself as you type.</h2>
+  <p class="sub">Turn on auto-fix and you don’t even need the shortcut. When a word you finish with Space only makes sense in your other keyboard language, it is retyped in that language and the keyboard switches for you.</p>
+  <div class="grid g3">
+    <div class="card"><h3>You type</h3><p><code>lk hgfdj</code> and Space, with the English keyboard on.</p></div>
+    <div class="card"><h3>It becomes</h3><p><code dir="rtl">من البيت</code>, and the keyboard is Arabic now, so you just keep typing.</p></div>
+    <div class="card"><h3>Careful by design</h3><p>Real words, names, abbreviations like <code>lol</code> or <code>idk</code>, and Franco-Arabic like <code>ana msh fahem</code> are left alone. Code editors, terminals and password fields are skipped. Wrong fix? Undo puts it back for good. Off by default.</p></div>
   </div>
 </div></section>
 
@@ -90,10 +101,12 @@
     <div class="card"><div class="ico">📋</div><h3>Snippets</h3><p>A shortcut opens a small list of the things you save, like your email or phone number. Pick one and it is pasted. Stored only on your PC.</p></div>
     <div class="card"><div class="ico">👁️</div><h3>Preview before replacing</h3><p>Optional. See the result first, then confirm. Off by default so the fix stays one keystroke.</p></div>
     <div class="card"><div class="ico">👆</div><h3>Double-tap Shift or Ctrl</h3><p>Optional. Tap the key twice instead of pressing a longer shortcut. Off by default.</p></div>
-    <div class="card"><div class="ico">🕘</div><h3>History</h3><p>See your latest conversions and copy from them. It is saved on your PC only while the program runs, deleted when you quit it completely, and you can turn it off or clear it.</p></div>
+    <div class="card"><div class="ico">🕘</div><h3>History</h3><p>See your latest conversions and copy from them. It is kept in memory only, never written to disk, and you can turn it off or clear it.</p></div>
     <div class="card"><div class="ico">🎨</div><h3>Your look</h3><p>Accent colors, light, dark, Midnight and Sand themes.</p></div>
     <div class="card"><div class="ico">🗣️</div><h3>Interface in 6 languages</h3><p>English, Arabic, German, French, Spanish and Russian.</p></div>
-    <div class="card"><div class="ico">🧰</div><h3>Quiet in the tray</h3><p>Lives in the system tray and can start with Windows. A short welcome tour with a practice box helps you start.</p></div>
+    <div class="card"><div class="ico">🧰</div><h3>Quiet in the tray</h3><p>Lives in the system tray and can start with Windows. Convert the clipboard or turn auto-fix on right from its menu.</p></div>
+    <div class="card"><div class="ico">⇄</div><h3>Both ways, any pair</h3><p>One shortcut works in both directions, even between languages that share an alphabet, like English and German: it goes by real words.</p></div>
+    <div class="card"><div class="ico">🎒</div><h3>Portable and backups</h3><p>Run it from a folder or USB stick without installing, and move your settings to another PC with one file.</p></div>
   </div>
 
   <div class="chips">
@@ -121,7 +134,7 @@
   <div class="table-wrap"><table>
     <tr><td><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>L</kbd></td><td>English → Arabic</td></tr>
     <tr><td><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>K</kbd></td><td>Arabic → English</td></tr>
-    <tr><td><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Z</kbd></td><td>Undo the last conversion (press again to undo the one before)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Z</kbd></td><td>Undo the last conversion or auto-fix (press again to undo the one before)</td></tr>
     <tr><td><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>U</kbd></td><td>Change letter case: ALL CAPS → Sentence case → all lowercase</td></tr>
     <tr><td><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>S</kbd></td><td>Open the snippets menu (your saved texts)</td></tr>
   </table></div>
@@ -133,6 +146,7 @@
     <h2>One installer. Double-click. Done.</h2>
     <p class="sub" style="margin:0 auto">No Python, no terminal. It installs like any other program and can start with Windows.</p>
     <a class="btn primary" href="https://github.com/yousseifindx5/keyboard-flip/releases/latest/download/KeyboardFlip_Setup.exe">⬇ Download KeyboardFlip_Setup.exe</a>
+    <p class="note">No installing allowed? Take the <a href="https://github.com/yousseifindx5/keyboard-flip/releases/latest/download/KeyboardFlip_Portable.zip" style="color:var(--accent)">portable version (zip)</a>: unzip it and run KeyboardFlip.exe.</p>
     <p class="note">Windows 10 / 11 · 64-bit · <a href="https://github.com/yousseifindx5/keyboard-flip/releases/" target="_blank" rel="noopener" style="color:var(--accent)">All releases</a> · <a href="changelog.html" style="color:var(--accent)">What’s new</a></p>
     <p class="note">If Windows shows “Windows protected your PC”, click <b>More info</b> then <b>Run anyway</b>. The app is new and not code-signed yet, and all the source is public if you want to check it.</p>
   </div>
@@ -156,10 +170,11 @@
   <details><summary>Is it really free?</summary><p>Yes. It’s free and open source. No ads, no account, no paid version.</p></details>
   <details><summary>Is this a translator?</summary><p>No. It doesn’t change the meaning. It re-types the same key presses on another keyboard layout, which is exactly what you need after typing with the wrong language on.</p></details>
   <details><summary>Does it need internet or collect my data?</summary><p>No telemetry. It works offline; the only optional internet use is an update check you can turn on (off by default), and it only asks GitHub for the latest version number. Your text never leaves your computer, and it only reads your selection when you press the shortcut.</p></details>
-  <details><summary>Where are my snippets and history kept?</summary><p>Snippets are stored on your PC only. The conversion history is saved on your PC only while the program runs, and is deleted when you quit the app completely. You can also turn it off or clear it any time.</p></details>
+  <details><summary>Where are my snippets and history kept?</summary><p>Snippets are stored on your PC only. The conversion history is kept in memory only: it is never written to disk and is gone when you quit the app. You can also turn it off or clear it any time.</p></details>
   <details><summary>Does double-tap Shift or Ctrl record what I type?</summary><p>No. It is off by default. When you turn it on, the app only watches the timing of Shift or Ctrl presses to notice a double tap. Other keys are never read, saved or sent anywhere. Some antivirus programs warn about any app that watches the keyboard, and since the code is open you can check this yourself.</p></details>
-  <details><summary>Does it mess with my clipboard?</summary><p>It briefly uses the clipboard to copy and paste, then restores your previous text. Images or files you had copied are not restored.</p></details>
-  <details><summary>Does it work on Mac or Linux?</summary><p>Not yet. For now it’s Windows 10 and 11 only.</p></details>
+  <details><summary>Does auto-fix record what I type?</summary><p>No. It is off by default. When you turn it on, it looks only at the word you are typing and the two before it, in memory, and forgets them when you click, press Enter or use a shortcut. Nothing is saved or sent. The one thing it keeps is the list of words you told it not to fix (by undoing a fix), and you can clear it in Settings.</p></details>
+  <details><summary>Does it mess with my clipboard?</summary><p>It briefly uses the clipboard to copy and paste, then puts back everything you had copied: text, images or files. The temporary text never shows up in the Windows clipboard history.</p></details>
+  <details><summary>Does it work on Mac or Linux?</summary><p>The app is for Windows 10 and 11. The converter itself also has a command line that runs anywhere Python does: <code>python -m keyboardflip convert --from en --to ar "hello"</code>.</p></details>
   <details><summary>It doesn’t work inside one program. Why?</summary><p>Programs running as Administrator block other apps from sending keys to them. Run Keyboard Flip as Administrator too, or check that the program isn’t in your excluded list.</p></details>
 </div></section>
 

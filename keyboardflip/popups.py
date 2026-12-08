@@ -37,14 +37,14 @@ class PreviewPopup(ctk.CTkToplevel):
         self.attributes("-topmost", True)
         body = W.card(self)
         body.pack(fill="both", expand=True, padx=1, pady=1)
-        ctk.CTkLabel(body, text="%s  ·  %s" % (tr("preview_title"), message), font=W.F(12, "bold"),
-                     text_color=W.MUTED, anchor=W.anchor("w")).pack(fill="x", padx=16, pady=(12, 4))
+        W.Label(body, text="%s  ·  %s" % (tr("preview_title"), message), font=W.F(12, "bold"),
+                text_color=W.MUTED, anchor=W.anchor("w")).pack(fill="x", padx=16, pady=(12, 4))
         shown = result if len(result) <= 400 else result[:400] + "…"
-        ctk.CTkLabel(body, text=shown, font=W.F(15), text_color=W.TEXT, justify=W.justify("left"), anchor=W.anchor("w"),
-                     wraplength=420).pack(fill="x", padx=16, pady=(0, 8))
+        W.Label(body, text=shown, font=W.F(15), text_color=W.TEXT, justify=W.justify("left"), anchor=W.anchor("w"),
+                wraplength=420).pack(fill="x", padx=16, pady=(0, 8))
         row = ctk.CTkFrame(body, fg_color="transparent")
         row.pack(fill="x", padx=16, pady=(0, 12))
-        ctk.CTkLabel(row, text=tr("preview_hint"), font=W.F(11), text_color=W.MUTED).pack(side=W.side("left"))
+        W.Label(row, text=tr("preview_hint"), font=W.F(11), text_color=W.MUTED).pack(side=W.side("left"))
         W.button(row, tr("preview_cancel"), lambda: self.finish(False), "ghost", width=84,
                  height=30).pack(side=W.side("right"))
         W.button(row, tr("preview_apply"), lambda: self.finish(True), "primary", width=84,
@@ -76,12 +76,12 @@ class SnippetMenu(ctk.CTkToplevel):
         self.attributes("-topmost", True)
         body = W.card(self)
         body.pack(fill="both", expand=True, padx=1, pady=1)
-        ctk.CTkLabel(body, text=tr("menu_title"), font=W.F(13, "bold"), text_color=W.TEXT,
-                     anchor=W.anchor("w")).pack(fill="x", padx=14, pady=(12, 6))
+        W.Label(body, text=tr("menu_title"), font=W.F(13, "bold"), text_color=W.TEXT,
+                anchor=W.anchor("w")).pack(fill="x", padx=14, pady=(12, 6))
         self.rows = []
         if not snippets:
-            ctk.CTkLabel(body, text=tr("menu_empty"), font=W.F(12), text_color=W.MUTED,
-                         wraplength=300, justify=W.justify("left")).pack(padx=14, pady=(2, 10))
+            W.Label(body, text=tr("menu_empty"), font=W.F(12), text_color=W.MUTED,
+                    wraplength=300, justify=W.justify("left")).pack(padx=14, pady=(2, 10))
         for i, item in enumerate(snippets[:9]):
             preview = item["text"].replace("\r", " ").replace("\n", " ")
             if len(preview) > 34:
@@ -92,8 +92,8 @@ class SnippetMenu(ctk.CTkToplevel):
                                 command=lambda n=i: self.pick(n))
             row.pack(fill="x", padx=8, pady=1)
             self.rows.append(row)
-        ctk.CTkLabel(body, text=tr("menu_hint"), font=W.F(11), text_color=W.MUTED, anchor=W.anchor("w")
-                     ).pack(fill="x", padx=14, pady=(8, 10))
+        W.Label(body, text=tr("menu_hint"), font=W.F(11), text_color=W.MUTED, anchor=W.anchor("w")
+                ).pack(fill="x", padx=14, pady=(8, 10))
         self._highlight()
         self.bind("<Up>", lambda e: self._move(-1))
         self.bind("<Down>", lambda e: self._move(1))
@@ -157,7 +157,7 @@ class Tour(ctk.CTkToplevel):
         self.next_btn.pack(side=W.side("right"))
         self.back_btn = W.button(footer, tr("ob_back"), self.back, "ghost", width=90, height=38)
         self.back_btn.pack(side=W.side("right"), padx=8)
-        self.dots = ctk.CTkLabel(footer, text="", font=W.F(14), text_color=W.MUTED)
+        self.dots = W.Label(footer, text="", font=W.F(14), text_color=W.MUTED)
         self.dots.pack(side=W.side("left"), expand=True)
         self.after(150, self._focus)
         self.show()
@@ -191,11 +191,11 @@ class Tour(ctk.CTkToplevel):
         self.on_close()
 
     def _title(self, title, subtitle=""):
-        ctk.CTkLabel(self.body, text=title, font=W.F(24, "bold"), text_color=W.TEXT,
-                     wraplength=480).pack(pady=(34, 6))
+        W.Label(self.body, text=title, font=W.F(24, "bold"), text_color=W.TEXT,
+                wraplength=480).pack(pady=(34, 6))
         if subtitle:
-            ctk.CTkLabel(self.body, text=subtitle, font=W.F(14), text_color=W.MUTED,
-                         wraplength=460, justify="center").pack(pady=(0, 10))
+            W.Label(self.body, text=subtitle, font=W.F(14), text_color=W.MUTED,
+                    wraplength=460, justify="center").pack(pady=(0, 10))
 
     def show(self):
         for w in self.body.winfo_children():
@@ -204,7 +204,7 @@ class Tour(ctk.CTkToplevel):
         if self.step == 0:
             img = ctk.CTkImage(light_image=make_icon(160), dark_image=make_icon(160), size=(84, 84))
             self._image = img
-            ctk.CTkLabel(self.body, image=img, text="").pack(pady=(40, 0))
+            W.Label(self.body, image=img, text="").pack(pady=(40, 0))
             self._title(tr("ob_welcome"), tr("ob_welcome_d"))
         elif self.step == 1:
             self._title(tr("ob_how"))
@@ -213,10 +213,10 @@ class Tour(ctk.CTkToplevel):
             for n, text in enumerate(steps, start=1):
                 row = ctk.CTkFrame(self.body, fg_color="transparent")
                 row.pack(fill="x", padx=40, pady=8)
-                ctk.CTkLabel(row, text=str(n), width=34, height=34, corner_radius=10, font=W.F(14, "bold"),
-                             text_color="white", fg_color=W.ACCENT).pack(side=W.side("left"))
-                ctk.CTkLabel(row, text=text, font=W.F(14), text_color=W.TEXT, wraplength=400,
-                             justify=W.justify("left"), anchor=W.anchor("w")).pack(side=W.side("left"), padx=14)
+                W.Label(row, text=str(n), width=34, height=34, corner_radius=10, font=W.F(14, "bold"),
+                        text_color="white", fg_color=W.ACCENT).pack(side=W.side("left"))
+                W.Label(row, text=text, font=W.F(14), text_color=W.TEXT, wraplength=400,
+                        justify=W.justify("left"), anchor=W.anchor("w")).pack(side=W.side("left"), padx=14)
             W.keycaps(self.body, self.rule_hotkey).pack(pady=(14, 0))
         elif self.step == 2:
             self._title(tr("ob_try"), tr("ob_try_d").format(key=key))

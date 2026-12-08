@@ -4,11 +4,12 @@ The colours are module variables. apply_palette() changes them, and every widget
 created afterwards uses the new ones (the window rebuilds itself after a change).
 """
 import tkinter as tk
+import tkinter.font as tkfont
 
 import customtkinter as ctk
 
 from . import winapi
-from .i18n import is_rtl, tr
+from .i18n import bidi, is_rtl, tr
 from .winapi import normalize_hotkey, vk_to_name
 
 # ---------------------------------------------------------------------------
@@ -38,6 +39,86 @@ def pad(first, second):
 
 def sticky(value):
     return "".join(_FLIP.get(c, c) for c in value) if is_rtl() else value
+
+
+class Label(ctk.CTkLabel):
+    """A CTkLabel that also shows right-to-left text in the right order (see i18n.bidi).
+
+    In the right-to-left interface it wraps its text itself (Tk's wrapping is turned off), and it
+    follows a textvariable itself instead of handing it to Tk, which would show the raw text.
+    Everywhere else it is a plain CTkLabel.
+    """
+
+    def __init__(self, master, textvariable=None, **kwargs):
+        self._bidi_var = self._bidi_trace = None
+        if textvariable is not None and is_rtl():
+            kwargs["text"] = textvariable.get()
+        elif textvariable is not None:
+            kwargs["textvariable"] = textvariable
+        super().__init__(master, **kwargs)
+        if textvariable is not None and is_rtl():
+            self._bidi_var = textvariable
+            self._bidi_trace = textvariable.trace_add("write", lambda *_: self.configure(text=textvariable.get()))
+        self._show_bidi()
+
+    def _show_bidi(self):
+        if not is_rtl() or not isinstance(self._text, str) or not self._text:
+            return
+        width = self._apply_widget_scaling(self._wraplength) if self._wraplength else 0
+        measure = tkfont.Font(root=self, font=self._apply_font_scaling(self._font)).measure if width else None
+        self._label.configure(text=bidi(self._text, measure, width), wraplength=0)
+
+    def configure(self, require_redraw=False, **kwargs):
+        refresh = not kwargs.keys().isdisjoint(("text", "font", "wraplength"))
+        super().configure(require_redraw=require_redraw, **kwargs)
+        if refresh:
+            self._show_bidi()
+
+    def _set_scaling(self, *args, **kwargs):
+        super()._set_scaling(*args, **kwargs)
+        self._show_bidi()
+
+    def _update_font(self):
+        super()._update_font()
+        self._show_bidi()
+
+    def destroy(self):
+        if self._bidi_trace is not None:
+            try:
+                self._bidi_var.trace_remove("write", self._bidi_trace)
+            except tk.TclError:
+                pass
+            self._bidi_var = self._bidi_trace = None
+        super().destroy()
+
+
+def wrap_to(frame, label, most):
+    """Wrap `label` at the width `frame` really gets (at most `most`), as the window or the buttons
+    beside it change size, so the end of a line is never hidden under them. `frame` must fill the
+    room it is packed in (fill="x"); the label is returned."""
+    def fit(event):
+        width = frame.winfo_width()
+        if width < 100 or not _sized_by_window(frame):
+            return
+        width = max(120, min(most, int(label._reverse_widget_scaling(width)) - 4))
+        if width != label.cget("wraplength"):
+            label.configure(wraplength=width)
+    frame.bind("<Configure>", fit, add="+")
+    return label
+
+
+def _sized_by_window(widget):
+    """False while the window is hidden or a frame above `widget` has no size yet (a page being built,
+    a scroll area not laid out). The width then follows the content, and wrapping the text to it would
+    narrow it a little more on every round."""
+    top = widget.winfo_toplevel()
+    if top.state() != "normal":
+        return False
+    while widget is not None and widget is not top:
+        if widget.winfo_width() <= 1:
+            return False
+        widget = widget.master
+    return True
 
 
 def rgba(color):
@@ -78,7 +159,7 @@ def _mix(a, b, t):
     """Blend colour a towards colour b by t (0..1); both are '#rrggbb'."""
     pa = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
     pb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
-    return "#%02x%02x%02x" % tuple(round(x * (1 - t) + y * t) for x, y in zip(pa, pb))
+    return "#%02x%02x%02x" % tuple(round(x * (1 - t) + y * t) for x, y in zip(pa, pb, strict=True))
 
 
 def apply_palette(theme, accent):
@@ -140,13 +221,13 @@ def pretty_key(part):
 def keycaps(parent, hotkey):
     frame = ctk.CTkFrame(parent, fg_color="transparent")
     if not hotkey:
-        ctk.CTkLabel(frame, text="—", text_color=MUTED, font=F(13)).pack()
+        Label(frame, text="—", text_color=MUTED, font=F(13)).pack()
         return frame
     for i, part in enumerate(hotkey.split("+")):
         text = pretty_key(part)
-        ctk.CTkLabel(frame, text=text, font=F(12, "bold"), text_color=TEXT, fg_color=KEYCAP,
-                     corner_radius=7, height=28, width=max(30, 14 + 8 * len(text))
-                     ).pack(side="left", padx=(0 if i == 0 else 4, 0))
+        Label(frame, text=text, font=F(12, "bold"), text_color=TEXT, fg_color=KEYCAP,
+              corner_radius=7, height=28, width=max(30, 14 + 8 * len(text))
+              ).pack(side="left", padx=(0 if i == 0 else 4, 0))
     return frame
 
 
@@ -164,7 +245,7 @@ def button(parent, text, command, kind="ghost", width=None, height=34):
     kw = styles[kind]
     if width:
         kw["width"] = width
-    return ctk.CTkButton(parent, text=text, command=command, height=height, corner_radius=10,
+    return ctk.CTkButton(parent, text=bidi(text), command=command, height=height, corner_radius=10,
                          font=F(13, "bold"), **kw)
 
 
@@ -186,8 +267,47 @@ def switch(parent, variable, command):
 # ---------------------------------------------------------------------------
 # Toast
 # ---------------------------------------------------------------------------
-def show_toast(root, text, ok=True):
+TOAST_STAY = 1100  # ms before the toast starts fading
+_toasts = []       # the toast on screen: a new one replaces it instead of piling up
+
+
+def _toast_position(t, w, h, where):
+    if not where:  # bottom centre of the screen
+        return (t.winfo_screenwidth() - w) // 2, t.winfo_screenheight() - h - 110
+    x, y = where   # just below the text cursor
+    left, top, right, bottom = (winapi.work_area(x, y) or
+                                (0, 0, t.winfo_screenwidth(), t.winfo_screenheight()))
+    tx, ty = x - 10, y + 8
+    if ty + h > bottom - 4:  # no room below the line: show it above
+        ty = y - h - 34
+    return min(max(tx, left + 4), right - w - 4), min(max(ty, top + 4), bottom - h - 4)
+
+
+def _fade_out(root, t, alpha):
     try:
+        if alpha <= 0.05:
+            t.destroy()
+            return
+        t.attributes("-alpha", alpha)
+        root.after(30, lambda: _fade_out(root, t, alpha - 0.12))
+    except tk.TclError:
+        pass  # already replaced by a newer toast
+
+
+def show_toast(root, text, ok=True, where=None):
+    """A small note that fades away by itself and never takes the keyboard focus.
+
+    `where` is a screen point just below the text cursor: the toast then appears right next
+    to the text that changed. Without it, it appears at the bottom centre of the screen.
+    """
+    try:
+        for old in _toasts:
+            try:
+                old.destroy()
+            except tk.TclError:
+                pass
+        _toasts.clear()
+        small = where is not None
         t = tk.Toplevel(root)
         t.withdraw()
         t.overrideredirect(True)
@@ -195,15 +315,17 @@ def show_toast(root, text, ok=True):
         t.attributes("-alpha", 0.95)
         body = tk.Frame(t, bg="#111827")
         body.pack()
-        tk.Frame(body, bg=ACCENT if ok else "#6b7280", width=5).pack(side="left", fill="y")
-        tk.Label(body, text=text, bg="#111827", fg="white", padx=18, pady=11,
-                 font=(FONT, 11)).pack(side="left")
+        tk.Frame(body, bg=ACCENT if ok else "#6b7280", width=4 if small else 5).pack(side="left", fill="y")
+        tk.Label(body, text=bidi(text), bg="#111827", fg="white", padx=14 if small else 18, pady=8 if small else 11,
+                 font=(FONT, 10 if small else 11)).pack(side="left")
         t.update_idletasks()
         winapi.set_no_activate(t)
+        winapi.round_corners(t)
         w, h = t.winfo_reqwidth(), t.winfo_reqheight()
-        t.geometry("+%d+%d" % ((t.winfo_screenwidth() - w) // 2, t.winfo_screenheight() - h - 110))
+        t.geometry("+%d+%d" % _toast_position(t, w, h, where))
         t.deiconify()
-        t.after(1000, t.destroy)
+        _toasts.append(t)
+        root.after(TOAST_STAY, lambda: _fade_out(root, t, 0.95))
     except Exception:
         pass
 
@@ -222,14 +344,14 @@ class HotkeyDialog(ctk.CTkToplevel):
 
         body = card(self)
         body.pack(fill="both", expand=True, padx=18, pady=18)
-        ctk.CTkLabel(body, text=tr("press_shortcut"), font=F(17, "bold"), text_color=TEXT
-                     ).pack(pady=(28, 16))
+        Label(body, text=tr("press_shortcut"), font=F(17, "bold"), text_color=TEXT
+              ).pack(pady=(28, 16))
         self.preview = ctk.CTkFrame(body, fg_color="transparent", height=36)
         self.preview.pack()
         self.msg = tk.StringVar(self)
-        ctk.CTkLabel(body, textvariable=self.msg, text_color=AMBER, font=F(12)).pack(pady=(12, 0))
-        ctk.CTkLabel(body, text=tr("esc_cancel"), text_color=MUTED, font=F(12)
-                     ).pack(side="bottom", pady=16)
+        Label(body, textvariable=self.msg, text_color=AMBER, font=F(12)).pack(pady=(12, 0))
+        Label(body, text=tr("esc_cancel"), text_color=MUTED, font=F(12)
+              ).pack(side="bottom", pady=16)
         self._show([])
         self.bind("<KeyPress>", self._on_key)
         self.protocol("WM_DELETE_WINDOW", lambda: self._finish(None))
@@ -248,7 +370,7 @@ class HotkeyDialog(ctk.CTkToplevel):
         if parts:
             keycaps(self.preview, "+".join(parts)).pack()
         else:
-            ctk.CTkLabel(self.preview, text="…", font=F(20, "bold"), text_color=MUTED).pack()
+            Label(self.preview, text="…", font=F(20, "bold"), text_color=MUTED).pack()
 
     @staticmethod
     def _mods(e):
