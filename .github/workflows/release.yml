@@ -65,7 +65,7 @@ jobs:
           python tools/build_helpers.py portable dist\KeyboardFlip installer_output\KeyboardFlip_Portable.zip
           choco install innosetup -y --no-progress
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ steps.check.outputs.version }}" installer.iss
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.check.outputs.exists == 'false'
         id: unsigned
         with:
@@ -101,7 +101,7 @@ jobs:
           done
           (cd release && sha256sum KeyboardFlip_Setup.exe KeyboardFlip_Portable.zip > SHA256SUMS.txt)
           python tools/build_helpers.py notes notes.md
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.check.outputs.exists == 'false'
         with:
           name: KeyboardFlip
