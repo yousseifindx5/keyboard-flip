@@ -1,46 +1,84 @@
-# Builds the installer on GitHub's own servers, so it can be code-signed (SignPath) and
-# nobody has to trust a file built on a personal PC.
-# It only runs when you push a tag like v1.1.0 (or press "Run workflow"). build.bat still
-# works on your own PC exactly as before.
+# Builds the program and publishes it as a GitHub release, after the Tests workflow has passed.
+#
+# How it works: every push to main runs "Tests". When all of it passes, this workflow reads the
+# version from keyboardflip/__init__.py (for example 1.2.0). If there is no release for that
+# version yet, it builds the installer and the portable zip and publishes the release "1.2.0"
+# (tag v1.2.0) with the text of that version from CHANGELOG.md.
+# If the release already exists, nothing happens - so to publish a new version, raise the
+# version in keyboardflip/__init__.py, add its section to CHANGELOG.md and push.
+#
+# "Run workflow" on the Actions tab builds it by hand (and publishes it if it's not out yet).
 name: Release
 on:
-  push:
-    tags: ["v*"]
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+    branches: [main, master]
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Tests
-        run: python -m unittest discover -s tests -v
+
+      - name: Is this version released already?
+        id: check
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(python tools/build_helpers.py version)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "Release v$version already exists - nothing to do."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install
+        if: steps.check.outputs.exists == 'false'
+        run: python -m pip install --upgrade -r requirements.txt pyinstaller
       - name: Build KeyboardFlip.exe
+        if: steps.check.outputs.exists == 'false'
         run: |
-          python -m pip install --upgrade -r requirements.txt pyinstaller
           python make_icon.py
-          python -m PyInstaller --noconfirm --clean --windowed --name KeyboardFlip --icon assets\icon.ico --add-data "assets;assets" --collect-all customtkinter --hidden-import pystray._win32 --hidden-import PIL._tkinter_finder main.py
-      - name: Build the installer
+          python tools/build_helpers.py version-file build/version_info.txt
+          python -m PyInstaller --noconfirm --clean --windowed --name KeyboardFlip --icon assets\icon.ico --version-file build\version_info.txt --add-data "assets;assets" --collect-all customtkinter --collect-submodules keyboardflip --hidden-import pystray._win32 --hidden-import PIL._tkinter_finder main.py
+      - name: Build the installer and the portable zip
+        if: steps.check.outputs.exists == 'false'
         run: |
+          python tools/build_helpers.py portable dist\KeyboardFlip installer_output\KeyboardFlip_Portable.zip
           choco install innosetup -y --no-progress
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ steps.check.outputs.version }}" installer.iss
       - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.exists == 'false'
         id: unsigned
         with:
-          name: KeyboardFlip_Setup-unsigned
-          path: installer_output/KeyboardFlip_Setup.exe
+          name: KeyboardFlip-unsigned
+          path: |
+            installer_output/KeyboardFlip_Setup.exe
+            installer_output/KeyboardFlip_Portable.zip
 
       # Signing is skipped until SignPath is set up (repository variable SIGNPATH_ORGANIZATION_ID
       # + secret SIGNPATH_API_TOKEN). Check the input names against the snippet SignPath shows
       # for your project when you get approved.
       - name: Sign with SignPath
-        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        if: steps.check.outputs.exists == 'false' && vars.SIGNPATH_ORGANIZATION_ID != ''
         uses: signpath/github-action-submit-signing-request@v1
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -52,19 +90,31 @@ jobs:
           wait-for-completion: true
           output-artifact-directory: signed
 
-      - name: Choose the file to publish
+      - name: Choose the files to publish
+        if: steps.check.outputs.exists == 'false'
         shell: bash
         run: |
           mkdir release
-          signed="$(find signed -name KeyboardFlip_Setup.exe 2>/dev/null | head -n 1 || true)"
-          if [ -n "$signed" ]; then cp "$signed" release/; else cp installer_output/KeyboardFlip_Setup.exe release/; fi
+          for name in KeyboardFlip_Setup.exe KeyboardFlip_Portable.zip; do
+            signed="$(find signed -name "$name" 2>/dev/null | head -n 1 || true)"
+            if [ -n "$signed" ]; then cp "$signed" release/; else cp "installer_output/$name" release/; fi
+          done
+          (cd release && sha256sum KeyboardFlip_Setup.exe KeyboardFlip_Portable.zip > SHA256SUMS.txt)
+          python tools/build_helpers.py notes notes.md
       - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.exists == 'false'
         with:
-          name: KeyboardFlip_Setup
-          path: release/KeyboardFlip_Setup.exe
-      - name: Create a draft release (tags only)
-        if: startsWith(github.ref, 'refs/tags/')
+          name: KeyboardFlip
+          path: release/*
+
+      - name: Publish the release
+        if: steps.check.outputs.exists == 'false'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" release/KeyboardFlip_Setup.exe --draft --generate-notes --title "Keyboard Flip ${{ github.ref_name }}"
+          VERSION: ${{ steps.check.outputs.version }}
+          TARGET: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: >
+          gh release create "v$VERSION"
+          release/KeyboardFlip_Setup.exe release/KeyboardFlip_Portable.zip release/SHA256SUMS.txt
+          --title "$VERSION" --notes-file notes.md --target "$TARGET" --latest

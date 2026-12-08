@@ -5,3 +5,5 @@ dist/
 installer_output/
 *.spec
 .venv/
+*.egg-info/
+.ruff_cache/

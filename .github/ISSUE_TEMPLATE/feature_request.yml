@@ -1,0 +1,20 @@
+name: Idea or feature request
+description: Suggest something new or better
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: Describe the situation and what is missing or annoying today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could Keyboard Flip help?
+  - type: dropdown
+    id: languages
+    attributes:
+      label: Is it about a specific language or keyboard layout?
+      options: ["No", "Yes (please name it above)"]

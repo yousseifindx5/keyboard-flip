@@ -1,0 +1,44 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time! Security problems go through SECURITY.md, not here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+      placeholder: "I selected 'ghbdtn' in Notepad and pressed Ctrl+Alt+L. I expected 'привет' but..."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Keyboard Flip version
+      description: About tab
+      placeholder: "1.2.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 24H2"
+  - type: input
+    id: layouts
+    attributes:
+      label: Keyboards installed in Windows
+      placeholder: "English (US), Arabic (101)"
+  - type: input
+    id: program
+    attributes:
+      label: Program you were typing in
+      placeholder: "Chrome, Word, Telegram..."
+  - type: textarea
+    id: log
+    attributes:
+      label: error.log (if any)
+      description: About tab → Open settings folder. It holds error messages only, never your text.
+      render: text
